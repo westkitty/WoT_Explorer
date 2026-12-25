@@ -127,64 +127,138 @@ export class PalimpsestScene implements ObservatoryScene {
         roughness: 0.35,
         metalness: 0.12,
       });
+      const silverDomeMat = new THREE.MeshStandardMaterial({
+        color: '#d4dce6',
+        metalness: 0.65,
+        roughness: 0.22,
+      });
+      const blueDomeMat = new THREE.MeshStandardMaterial({
+        color: '#2d6ea3',
+        metalness: 0.45,
+        roughness: 0.28,
+      });
+
       // Collam Daan terraced plinth
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(7.5, 9, 1.2, 24), marbleMat);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(7.8, 9.4, 1.2, 28), marbleMat);
       base.position.y = 0.6;
       this.envGroup.add(base);
 
-      // Ring of elegant luminous spires
+      // Sweeping silver and blue domes of the Collam Daan in V'saine
       for (let i = 0; i < 6; i++) {
         const a = (i / 6) * Math.PI * 2;
-        const h = 5 + (i % 2) * 2.5;
-        const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.85, h, 12), marbleMat);
+        const h = 4.6 + (i % 2) * 2.2;
+        const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.85, h, 14), marbleMat);
         spire.position.set(Math.cos(a) * 5.2, h / 2 + 0.8, Math.sin(a) * 5.2);
         spire.castShadow = true;
-        this.envGroup.add(spire);
+        const dome = new THREE.Mesh(
+          new THREE.SphereGeometry(0.95, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+          i % 2 === 0 ? silverDomeMat : blueDomeMat
+        );
+        dome.position.set(Math.cos(a) * 5.2, h + 0.75, Math.sin(a) * 5.2);
+        this.envGroup.add(spire, dome);
       }
 
-      // The Sharom (intact or fractured during the Bore)
+      // The Sharom: 1,000-ft floating white metallic sphere (cracking in obsidian flame during the Bore)
       const sharomMat = new THREE.MeshStandardMaterial({
-        color: family === 'the-bore' ? '#3d2833' : '#f7f4eb',
-        emissive: family === 'the-bore' ? '#b8292f' : '#7ec8ff',
-        emissiveIntensity: family === 'the-bore' ? 1.1 : 0.35,
-        roughness: 0.25,
+        color: family === 'the-bore' ? '#241821' : '#f7f6f0',
+        emissive: family === 'the-bore' ? '#d4332a' : '#7ec8ff',
+        emissiveIntensity: family === 'the-bore' ? 1.2 : 0.3,
+        metalness: 0.55,
+        roughness: 0.2,
       });
       const sharom = new THREE.Mesh(
-        family === 'the-bore' ? new THREE.IcosahedronGeometry(2.6, 1) : new THREE.SphereGeometry(2.6, 28, 28),
+        family === 'the-bore' ? new THREE.IcosahedronGeometry(2.7, 1) : new THREE.SphereGeometry(2.7, 32, 32),
         sharomMat
       );
-      sharom.position.set(0, 9.2, 0);
+      sharom.position.set(0, 9.6, 0);
       this.animatedMeshes.push(sharom);
       this.envGroup.add(sharom);
     } else if (family === 'manetheren-citadel' || family === 'malkier-towers' || family === 'tar-valon-tower') {
       const towerMat = new THREE.MeshStandardMaterial({
-        color: family === 'tar-valon-tower' ? '#f2efe6' : '#a89f91',
+        color: family === 'tar-valon-tower' ? '#f4f1ea' : '#a89f91',
         map: stoneTex,
-        roughness: 0.6,
+        roughness: 0.55,
       });
       const towerCount = family === 'malkier-towers' ? 7 : family === 'tar-valon-tower' ? 1 : 4;
       for (let i = 0; i < towerCount; i++) {
         const a = (i / Math.max(1, towerCount)) * Math.PI * 2;
-        const r = towerCount === 1 ? 0 : 4.2;
-        const h = towerCount === 1 ? 13 : 6 + (i % 3) * 1.5;
-        const rad = towerCount === 1 ? 1.6 : 0.75;
-        const t = new THREE.Mesh(new THREE.CylinderGeometry(rad * 0.72, rad, h, 14), towerMat);
+        const r = towerCount === 1 ? 0 : 4.4;
+        const h = towerCount === 1 ? 13.5 : 6 + (i % 3) * 1.6;
+        const rad = towerCount === 1 ? 1.65 : 0.78;
+        const t = new THREE.Mesh(new THREE.CylinderGeometry(rad * 0.7, rad, h, 16), towerMat);
         t.position.set(Math.cos(a) * r, h / 2, Math.sin(a) * r);
         t.castShadow = true;
         this.envGroup.add(t);
       }
+
       if (family === 'tar-valon-tower') {
-        // River Erinin ring around island
+        // Teardrop island + Alindrelle & Osendrelle Erinin river channels + 6 Ogier bridges + distant Dragonmount
         const river = new THREE.Mesh(
-          new THREE.RingGeometry(9, 17, 36),
-          new THREE.MeshStandardMaterial({ color: '#2b5d7a', roughness: 0.25, metalness: 0.3 })
+          new THREE.RingGeometry(8.2, 16.5, 40),
+          new THREE.MeshStandardMaterial({ color: '#2b6182', roughness: 0.22, metalness: 0.3 })
         );
         river.rotation.x = -Math.PI / 2;
         river.position.y = 0.04;
         this.envGroup.add(river);
+        for (let b = 0; b < 6; b++) {
+          const ba = (b / 6) * Math.PI * 2;
+          const bridge = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.35, 0.7), towerMat);
+          bridge.position.set(Math.cos(ba) * 12.2, 0.28, Math.sin(ba) * 12.2);
+          bridge.rotation.y = -ba;
+          this.envGroup.add(bridge);
+        }
+        const dragonmount = new THREE.Mesh(
+          new THREE.ConeGeometry(5.5, 11, 8),
+          new THREE.MeshStandardMaterial({ color: '#47454a', roughness: 0.92 })
+        );
+        dragonmount.position.set(-16, 5.2, -14);
+        this.envGroup.add(dragonmount);
+      }
+
+      if (family === 'manetheren-citadel') {
+        // Mountains of Mist backdrop + Taren/White river framing
+        const mistRidge = new THREE.Mesh(
+          new THREE.ConeGeometry(6.5, 8.5, 6),
+          new THREE.MeshStandardMaterial({ color: '#616973', roughness: 0.9 })
+        );
+        mistRidge.position.set(-15, 4, -12);
+        const river = new THREE.Mesh(
+          new THREE.BoxGeometry(36, 0.08, 2.2),
+          new THREE.MeshStandardMaterial({ color: '#336b8c', roughness: 0.25 })
+        );
+        river.position.set(0, 0.02, 9.5);
+        this.envGroup.add(mistRidge, river);
+      }
+
+      if (family === 'malkier-towers') {
+        // Mountains of Dhoom northern wall + clear Lakes of Malkier
+        const dhoom = new THREE.Mesh(
+          new THREE.ConeGeometry(8, 9.5, 7),
+          new THREE.MeshStandardMaterial({ color: '#3b3740', roughness: 0.92 })
+        );
+        dhoom.position.set(0, 4.5, -17);
+        const lake = new THREE.Mesh(
+          new THREE.RingGeometry(6.5, 12.5, 32),
+          new THREE.MeshStandardMaterial({ color: '#2b688f', roughness: 0.2 })
+        );
+        lake.rotation.x = -Math.PI / 2;
+        lake.position.y = 0.03;
+        this.envGroup.add(dhoom, lake);
       }
     } else if (family === 'two-rivers-village' || family === 'world-worth-saving') {
-      // Buried ancient marble foundation stones visible beneath cottages
+      // Mountains of Mist backdrop + White/Taren river edge + buried Manetheren marble foundations
+      const mistRidge = new THREE.Mesh(
+        new THREE.ConeGeometry(6.5, 8.5, 6),
+        new THREE.MeshStandardMaterial({ color: '#657078', roughness: 0.9 })
+      );
+      mistRidge.position.set(-15, 4, -12);
+      const river = new THREE.Mesh(
+        new THREE.BoxGeometry(36, 0.08, 2.0),
+        new THREE.MeshStandardMaterial({ color: '#3a7596', roughness: 0.25 })
+      );
+      river.position.set(0, 0.02, 9.5);
+      this.envGroup.add(mistRidge, river);
+
       const ruinMat = new THREE.MeshStandardMaterial({ color: '#8f877b', roughness: 0.9 });
       for (let i = 0; i < 5; i++) {
         const slab = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.4, 1.4), ruinMat);
@@ -192,7 +266,6 @@ export class PalimpsestScene implements ObservatoryScene {
         slab.rotation.y = 0.3 * i;
         this.envGroup.add(slab);
       }
-      // Thatched cottages
       const wallMat = new THREE.MeshStandardMaterial({ color: '#d8cbb8', roughness: 0.85 });
       const thatchMat = new THREE.MeshStandardMaterial({ color: '#8a6f47', roughness: 0.95 });
       for (let i = 0; i < 6; i++) {
@@ -209,7 +282,7 @@ export class PalimpsestScene implements ObservatoryScene {
         this.envGroup.add(walls, roof);
       }
     } else if (family === 'rhuidean-plaza') {
-      // Glass Columns + Avendesora
+      // Tall slender shimmering glass-walled towers + Glass Columns + Avendesora
       const glassMat = new THREE.MeshPhysicalMaterial({
         color: '#c9e6ff',
         roughness: 0.12,
@@ -223,6 +296,12 @@ export class PalimpsestScene implements ObservatoryScene {
         const col = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 4.5 + (i % 3), 8), glassMat);
         col.position.set(Math.cos(a) * r, 2.2, Math.sin(a) * r);
         this.envGroup.add(col);
+      }
+      for (let t = 0; t < 6; t++) {
+        const a = (t / 6) * Math.PI * 2 + 0.25;
+        const glassTower = new THREE.Mesh(new THREE.BoxGeometry(1.1, 9 + (t % 2) * 2.5, 1.1), glassMat);
+        glassTower.position.set(Math.cos(a) * 9.5, 4.5, Math.sin(a) * 9.5);
+        this.envGroup.add(glassTower);
       }
       const trunk = new THREE.Mesh(
         new THREE.CylinderGeometry(0.45, 0.75, 4, 10),

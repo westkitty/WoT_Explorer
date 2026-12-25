@@ -2,6 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { HISTORICAL_ERAS, NOVEL_BOOKS, SEVEN_AGES } from '../src/data/ages';
 import { ARTIFACTS } from '../src/data/artifacts';
 import { ATLAS_LOCATIONS } from '../src/data/atlas';
+import {
+  CARTOGRAPHIC_REVELATIONS,
+  MOUNTAIN_RANGES,
+  POLITICAL_TERRITORIES,
+  RIVER_SYSTEMS,
+} from '../src/data/cartography';
 import { CHARACTER_THREADS, THIRTEEN_FORSAKEN } from '../src/data/characters';
 import { GUIDED_JOURNEYS, SIGNATURE_EXPERIENCES } from '../src/data/journeys';
 import { PALIMPSEST_SITES } from '../src/data/palimpsests';
@@ -112,5 +118,24 @@ describe('The Wheel of Time — Echoes of the Pattern Core Contracts', () => {
     expect(journal.getCanonical()).toHaveLength(1);
     expect(journal.getSpeculative()).toHaveLength(1);
     expect(JSON.parse(journal.exportJson()).records).toHaveLength(2);
+  });
+
+  it('provides shared cartography source of truth and Cartographic Revelations', () => {
+    expect(MOUNTAIN_RANGES.length).toBeGreaterThanOrEqual(4);
+    expect(RIVER_SYSTEMS.length).toBeGreaterThanOrEqual(5);
+    expect(POLITICAL_TERRITORIES.length).toBeGreaterThanOrEqual(6);
+    expect(CARTOGRAPHIC_REVELATIONS).toHaveLength(4);
+
+    const vsaine = ATLAS_LOCATIONS.find((l) => l.id === 'paaran-disen')!;
+    expect(vsaine.name).toContain('V’saine');
+
+    const mgr = new WorldStateManager();
+    expect(mgr.getState().atlasLayers.rivers).toBe(true);
+    mgr.update({
+      atlasLayers: { ...mgr.getState().atlasLayers, rivers: false },
+      revelationStep: 2,
+    });
+    expect(mgr.getState().atlasLayers.rivers).toBe(false);
+    expect(mgr.getState().revelationStep).toBe(2);
   });
 });

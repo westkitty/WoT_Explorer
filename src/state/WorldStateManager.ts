@@ -37,6 +37,15 @@ export interface ObservatoryState {
   readonly journeyPlaying: boolean;
   readonly evidenceLayerOpen: boolean;
   readonly inspectorOpen: boolean;
+  readonly atlasLayers: {
+    readonly rivers: boolean;
+    readonly mountains: boolean;
+    readonly territories: boolean;
+    readonly routes: boolean;
+    readonly uncertainty: boolean;
+  };
+  readonly activeRevelationId: string | null;
+  readonly revelationStep: number; // 0: Present, 1: Anomaly, 2: Earlier Truth
   readonly quality: QualityPreset;
   readonly migraineMode: boolean;
   readonly reducedMotion: boolean;
@@ -85,6 +94,15 @@ export class WorldStateManager {
       journeyPlaying: false,
       evidenceLayerOpen: false,
       inspectorOpen: true,
+      atlasLayers: {
+        rivers: true,
+        mountains: true,
+        territories: true,
+        routes: true,
+        uncertainty: true,
+      },
+      activeRevelationId: null,
+      revelationStep: 0,
       quality: 'medium',
       migraineMode: prefersReduced,
       reducedMotion: prefersReduced,

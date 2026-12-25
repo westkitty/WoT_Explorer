@@ -3,7 +3,7 @@ import { AtlasLocation } from '../types/domain';
 export const ATLAS_LOCATIONS: readonly AtlasLocation[] = Object.freeze([
   {
     id: 'paaran-disen',
-    name: 'Paaran Disen / Collam Daan',
+    name: 'Paaran Disen & V’saine (Collam Daan)',
     region: 'Age of Legends Heartland',
     coords: [-0.08, -0.05],
     elevation: 0.28,
@@ -14,10 +14,10 @@ export const ATLAS_LOCATIONS: readonly AtlasLocation[] = Object.freeze([
     states: [
       {
         eraId: 'age-of-legends',
-        displayName: 'Paaran Disen & the Collam Daan',
+        displayName: 'Paaran Disen & V’saine (Collam Daan)',
         condition: 'prosperous',
         polity: 'Global Hall of Servants',
-        summary: 'Premier city of the Second Age, home to the Collam Daan university and the floating Sharom.',
+        summary: 'Paaran Disen housed the Hall of Servants, while V’saine held the Collam Daan university and the floating Sharom.',
         classification: 'A',
       },
       {

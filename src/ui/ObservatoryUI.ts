@@ -1,6 +1,7 @@
 import { HISTORICAL_ERAS, NOVEL_BOOKS, SEVEN_AGES } from '../data/ages';
 import { ARTIFACTS } from '../data/artifacts';
 import { ATLAS_LOCATIONS } from '../data/atlas';
+import { CARTOGRAPHIC_REVELATIONS } from '../data/cartography';
 import { CHARACTER_THREADS, THIRTEEN_FORSAKEN } from '../data/characters';
 import { GUIDED_JOURNEYS, SIGNATURE_EXPERIENCES } from '../data/journeys';
 import { DOCUMENTED_WEAVES, KNOWLEDGE_COLLAPSE_FACTORS } from '../data/onePower';
@@ -325,6 +326,17 @@ export class ObservatoryUI {
   }
 
   private renderAtlasPanel(state: Readonly<ObservatoryState>): string {
+    const rev =
+      CARTOGRAPHIC_REVELATIONS.find((r) => r.id === state.activeRevelationId) ??
+      CARTOGRAPHIC_REVELATIONS[0];
+    const layerLabels: { key: keyof ObservatoryState['atlasLayers']; label: string }[] = [
+      { key: 'rivers', label: 'Rivers' },
+      { key: 'mountains', label: 'Mountains' },
+      { key: 'territories', label: 'Territories' },
+      { key: 'routes', label: 'Routes' },
+      { key: 'uncertainty', label: 'Uncertainty' },
+    ];
+
     return `
       <div class="obs-card">
         <h3>Breaking Geography Morph</h3>
@@ -332,6 +344,41 @@ export class ObservatoryUI {
         <div class="obs-field">
           <label for="breaking-slider">Breaking Transformation: ${Math.round(state.breakingBlend * 100)}%</label>
           <input id="breaking-slider" type="range" min="0" max="1" step="0.02" value="${state.breakingBlend}" data-input="breaking-blend" />
+        </div>
+        <div class="obs-row" style="margin-top:6px">
+          ${layerLabels
+            .map(
+              (l) =>
+                `<button class="obs-btn ${state.atlasLayers[l.key] ? 'active' : ''}" data-atlas-layer="${l.key}">${l.label}</button>`
+            )
+            .join('')}
+        </div>
+      </div>
+      <div class="obs-card" data-testid="cartographic-revelation">
+        <h3>Cartographic Revelation</h3>
+        <div class="obs-field">
+          <label for="rev-select">Select Landscape Mystery</label>
+          <select id="rev-select" class="obs-select" data-change="revelation">
+            ${CARTOGRAPHIC_REVELATIONS.map(
+              (r) => `<option value="${r.id}" ${r.id === rev.id ? 'selected' : ''}>${esc(r.title)}</option>`
+            ).join('')}
+          </select>
+        </div>
+        <div class="obs-row" style="margin:6px 0">
+          <button class="obs-btn ${state.revelationStep === 0 ? 'active' : ''}" data-rev-step="0">1. Present</button>
+          <button class="obs-btn ${state.revelationStep === 1 ? 'active' : ''}" data-rev-step="1">2. Anomaly</button>
+          <button class="obs-btn ${state.revelationStep === 2 ? 'active' : ''}" data-rev-step="2">3. Earlier Truth</button>
+        </div>
+        <p>${esc(
+          state.revelationStep === 0
+            ? rev.presentStateLabel
+            : state.revelationStep === 1
+              ? rev.anomalyClue
+              : rev.earlierTruth
+        )}</p>
+        <div class="obs-row" style="margin-top:6px">
+          <button class="obs-btn" data-rev-enter="${rev.targetSiteId}" data-rev-era="${rev.earlierEraId}">Enter Earlier State</button>
+          <button class="obs-btn" data-rev-enter="${rev.targetSiteId}" data-rev-era="${rev.laterEraId}">Return to Later State</button>
         </div>
       </div>
       <div class="obs-card">
@@ -1003,7 +1050,44 @@ export class ObservatoryUI {
           this.stateManager.update({ selectedSpeculativeId: sel.value }, true);
         } else if (kind === 'alternate') {
           this.stateManager.update({ selectedAlternateId: sel.value }, true);
+        } else if (kind === 'revelation') {
+          this.stateManager.update({ activeRevelationId: sel.value, revelationStep: 0 });
         }
+      };
+    });
+
+    this.root.querySelectorAll<HTMLElement>('[data-atlas-layer]').forEach((el) => {
+      el.onclick = () => {
+        const key = el.dataset.atlasLayer as keyof ObservatoryState['atlasLayers'];
+        const cur = this.stateManager.getState().atlasLayers;
+        this.stateManager.update({
+          atlasLayers: { ...cur, [key]: !cur[key] },
+        });
+      };
+    });
+
+    this.root.querySelectorAll<HTMLElement>('[data-rev-step]').forEach((el) => {
+      el.onclick = () => {
+        this.stateManager.update({ revelationStep: Number(el.dataset.revStep) });
+      };
+    });
+
+    this.root.querySelectorAll<HTMLElement>('[data-rev-enter]').forEach((el) => {
+      el.onclick = () => {
+        const siteId = el.dataset.revEnter!;
+        const eraId = el.dataset.revEra as ObservatoryState['eraId'];
+        const site = PALIMPSEST_SITES.find((s) => s.id === siteId);
+        const eraIdx = site ? Math.max(0, site.states.findIndex((st) => st.eraId === eraId)) : 0;
+        this.stateManager.update(
+          {
+            viewMode: 'palimpsest',
+            scale: 5,
+            palimpsestSiteId: siteId,
+            palimpsestEraIndex: eraIdx,
+            eraId,
+          },
+          true
+        );
       };
     });
 

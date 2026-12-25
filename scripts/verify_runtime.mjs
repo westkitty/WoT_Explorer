@@ -98,15 +98,17 @@ try {
   await page.click('[data-pal-era="0"]'); // Return to Age of Legends
   await page.waitForTimeout(400);
   const aolText = await page.locator('.obs-drawer-body').innerText();
-  record('06-09 Transition & Return', boreText.includes('Drilling of the Bore') && aolText.includes('City of Living Light'));
+  record('06-09 Transition & Return', boreText.includes('Drilling of the Bore') && aolText.includes('Collam Daan & the Sharom'));
 
-  // 10: Pre/Post Breaking Atlas
+  // 10: Pre/Post Breaking Atlas + Layer Toggles + Cartographic Revelation
   await page.click('[data-mode="atlas"]');
   await page.waitForTimeout(450);
   await page.locator('[data-input="breaking-blend"]').fill('1');
   await page.locator('[data-input="breaking-blend"]').dispatchEvent('input');
+  await page.click('[data-rev-step="2"]');
   await page.waitForTimeout(400);
-  record('10 Breaking Geography Morph', (await page.locator('.obs-drawer-body').innerText()).includes('100%'));
+  const atlasText = await page.locator('.obs-drawer-body').innerText();
+  record('10 Breaking Geography Morph & Cartographic Revelation', atlasText.includes('100%') && atlasText.includes('fallen Manetheren'));
   await snap('04_atlas_breaking.png');
 
   // 11: Manetheren & Two Rivers
@@ -116,6 +118,11 @@ try {
   await page.waitForTimeout(450);
   record('11 Manetheren & Two Rivers', (await page.locator('.obs-drawer-body').innerText()).includes('Two Rivers'));
   await snap('05_manetheren_two_rivers.png');
+
+  // Tar Valon landmark capture
+  await page.selectOption('[data-change="palimpsest-site"]', 'tar-valon');
+  await page.waitForTimeout(450);
+  await snap('11_tar_valon_landmark.png');
 
   // 12-13: Follow a Thread & Source Evidence
   await page.click('[data-mode="cosmology"]');

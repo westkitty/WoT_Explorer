@@ -3,14 +3,14 @@ import { PalimpsestSite } from '../types/domain';
 export const PALIMPSEST_SITES: readonly PalimpsestSite[] = Object.freeze([
   {
     id: 'paaran-disen',
-    name: 'Paaran Disen & the Collam Daan',
-    subtitle: 'From the Pinnacle of the Age of Legends to Forgotten Dust',
+    name: 'V’saine (Collam Daan) & Paaran Disen',
+    subtitle: 'From the Floating Sharom and Hall of Servants to Forgotten Dust',
     cameraAnchor: [24, 15, 28],
     cameraTarget: [0, 4, 0],
     states: [
       {
         eraId: 'age-of-legends',
-        label: 'Age of Legends — City of Living Light',
+        label: 'Age of Legends — Collam Daan & the Sharom',
         classification: 'A',
         architecturalFamily: 'age-of-legends',
         inhabitantDensity: 0.9,
@@ -22,8 +22,8 @@ export const PALIMPSEST_SITES: readonly PalimpsestSite[] = Object.freeze([
         ambientIntensity: 0.85,
         sunColor: '#fff1d0',
         sunIntensity: 1.5,
-        summary: 'Luminous terraced spires, Chora-lined boulevards, and the floating white sphere of the Sharom above the Collam Daan.',
-        visibleChange: 'Intact floating Sharom, hovering jo-cars, researchers and students moving between gardens.',
+        summary: 'Sweeping silver-and-blue domes of the Collam Daan in V’saine beneath the 1,000-foot floating white metallic Sharom, echoing Paaran Disen’s Hall of Servants.',
+        visibleChange: 'Intact floating Sharom, silver/blue domes, hovering jo-cars, researchers and students.',
         sourceIds: ['tsr', 'bwb'],
       },
       {
