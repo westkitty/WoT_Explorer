@@ -1,0 +1,23 @@
+{
+  "name": "wheel-of-time-echoes-of-the-pattern",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The Wheel of Time — Echoes of the Pattern: An Observatory of Ages Remembered, Forgotten and Yet to Come",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "tsc --noEmit && vite build && cp dist/index.html wheel_of_time_echoes_of_the_pattern.html"
+  },
+  "dependencies": {
+    "three": "0.172.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.172.0",
+    "typescript": "^5.7.0",
+    "vite": "^6.0.0",
+    "vite-plugin-singlefile": "^2.0.3",
+    "vitest": "^3.0.0"
+  }
+}

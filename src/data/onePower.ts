@@ -1,0 +1,103 @@
+import { KnowledgeCollapseFactor, WeaveExample } from '../types/domain';
+
+export const DOCUMENTED_WEAVES: readonly WeaveExample[] = Object.freeze([
+  {
+    id: 'healing-basic',
+    name: 'Traditional Tar Valon Healing',
+    powers: ['Water', 'Spirit', 'Air'],
+    tradition: 'Saidar',
+    description: 'Uses Air, Water, and Spirit to accelerate the body’s own recovery at the cost of the patient’s energy.',
+    historicalImpact: 'Preserved from the Breaking, though far narrower than Age of Legends Restoration.',
+    classification: 'A',
+    sourceIds: ['eotw', 'bwb'],
+  },
+  {
+    id: 'healing-five-powers',
+    name: 'Five-Power Restoration (Rediscovered)',
+    powers: ['Fire', 'Earth', 'Air', 'Water', 'Spirit'],
+    tradition: 'Saidar',
+    description: 'Nynaeve al’Meara’s intuitive weave uniting all Five Powers—capable of healing stilling, gentling, and madness.',
+    historicalImpact: 'Recovered capabilities thought permanently lost since the War of Power.',
+    classification: 'A',
+    sourceIds: ['loc', 'tgs', 'amol'],
+  },
+  {
+    id: 'traveling-gateway',
+    name: 'Traveling (Skimming & Gateways)',
+    powers: ['Spirit', 'Earth', 'Fire'],
+    tradition: 'Saidin',
+    description: 'Bores a hole through the Pattern (saidar creates similarity; saidin bores directly) to link two distant points.',
+    historicalImpact: 'Rediscovery collapsed Third Age geography, transforming warfare, trade, and diplomacy.',
+    classification: 'A',
+    sourceIds: ['loc', 'amol', 'comp'],
+  },
+  {
+    id: 'cleansing-conduit',
+    name: 'The Cleansing of Saidin',
+    powers: ['Fire', 'Earth', 'Air', 'Water', 'Spirit'],
+    tradition: 'Linked',
+    description: 'Rand and Nynaeve linked through the Choedan Kal: a tube of saidar sheaths torrential flows of tainted saidin into Shadar Logoth, where opposing evils annihilate.',
+    historicalImpact: 'Permanently purified the male half of the True Source, altering the trajectory of the Fourth Age.',
+    classification: 'A',
+    sourceIds: ['wh', 'cot'],
+  },
+  {
+    id: 'flame-of-tar-valon',
+    name: 'The Flame of Tar Valon',
+    powers: ['Earth', 'Fire', 'Air', 'Water', 'Spirit'],
+    tradition: 'Saidar',
+    description: 'Egwene al’Vere’s anti-balefire weave that crystallizes and repairs tears in the Pattern itself.',
+    historicalImpact: 'Saved the Pattern from unraveling at Merrilor during Tarmon Gai’don.',
+    classification: 'A',
+    sourceIds: ['amol'],
+  },
+  {
+    id: 'cuendillar-making',
+    name: 'Heartstone (Cuendillar) Forging',
+    powers: ['Earth', 'Fire', 'Spirit'],
+    tradition: 'Age of Legends',
+    description: 'Rediscovered by Egwene al’Vere; transforms iron into indestructible cuendillar.',
+    historicalImpact: 'Financed the rebel Aes Sedai and crippled Tar Valon’s harbor chains.',
+    classification: 'A',
+    sourceIds: ['cot', 'tgs'],
+  },
+]);
+
+export const KNOWLEDGE_COLLAPSE_FACTORS: readonly KnowledgeCollapseFactor[] = Object.freeze([
+  {
+    id: 'specialists',
+    label: 'Trained Specialists',
+    defaultIntegrity: 0.9,
+    dependencyNote: 'Channeler-engineers and researchers who understand underlying principles, not just rote gestures.',
+  },
+  {
+    id: 'institutions',
+    label: 'Research Institutions',
+    defaultIntegrity: 0.95,
+    dependencyNote: 'Collam Daan, Hall of Servants, and peer-reviewed repositories.',
+  },
+  {
+    id: 'infrastructure',
+    label: 'Standing Flows & Grids',
+    defaultIntegrity: 0.9,
+    dependencyNote: 'Shared power networks enabling non-channelers to operate complex devices.',
+  },
+  {
+    id: 'records',
+    label: 'Written & Crystal Archives',
+    defaultIntegrity: 0.85,
+    dependencyNote: 'Durable documentation explaining why—not merely how—tools function.',
+  },
+  {
+    id: 'transmission',
+    label: 'Intergenerational Transmission',
+    defaultIntegrity: 0.9,
+    dependencyNote: 'Unbroken master-apprentice chains across decades of crisis.',
+  },
+  {
+    id: 'transport',
+    label: 'Global Transport & Comms',
+    defaultIntegrity: 0.92,
+    dependencyNote: 'Ways, Gateways, and sho-wings keeping specialized hubs connected.',
+  },
+]);
