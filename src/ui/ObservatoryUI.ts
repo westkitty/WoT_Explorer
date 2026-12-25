@@ -46,6 +46,7 @@ export class ObservatoryUI {
   private dockEl: HTMLElement;
   private journeyEl: HTMLElement;
   private modalBackdropEl: HTMLElement;
+  private liveAnnouncerEl: HTMLElement;
 
   private stateManager: WorldStateManager;
   private journal: DiscoveryJournal;
@@ -100,7 +101,11 @@ export class ObservatoryUI {
     this.modalBackdropEl.setAttribute('role', 'dialog');
     this.modalBackdropEl.setAttribute('aria-modal', 'true');
 
-    this.root.append(this.topbarEl, this.drawerEl, this.journeyEl, this.dockEl, this.modalBackdropEl);
+    this.liveAnnouncerEl = document.createElement('div');
+    this.liveAnnouncerEl.className = 'sr-only';
+    this.liveAnnouncerEl.setAttribute('aria-live', 'polite');
+
+    this.root.append(this.topbarEl, this.drawerEl, this.journeyEl, this.dockEl, this.modalBackdropEl, this.liveAnnouncerEl);
 
     this.unsubscribeState = this.stateManager.subscribe((s) => this.render(s));
     this.unsubscribeJournal = this.journal.subscribe(() => {
@@ -204,10 +209,12 @@ export class ObservatoryUI {
       </div>
     `;
 
+    this.liveAnnouncerEl.textContent = `${this.getDrawerTitle(state)} — ${age.canonicalLabel}, ${era.name}`;
+
     this.drawerEl.classList.toggle('collapsed', !state.inspectorOpen);
     this.drawerEl.innerHTML = `
       <div class="obs-drawer-header">
-        <span>${esc(this.getDrawerTitle(state))}</span>
+        <h2 class="obs-drawer-title">${esc(this.getDrawerTitle(state))}</h2>
         <span class="obs-muted">Scale ${state.scale}</span>
       </div>
       <div class="obs-drawer-body">
@@ -277,7 +284,7 @@ export class ObservatoryUI {
     const stages = this.patternEngine.getThreadStages(ch.id);
 
     return `
-      <div class="obs-card">
+      <div class="obs-section">
         <h3>${esc(age.canonicalLabel)}</h3>
         <p class="obs-muted">${esc(age.subtitle)}</p>
         <p>${esc(age.summary)}</p>
@@ -289,7 +296,7 @@ export class ObservatoryUI {
           ).join('')}
         </div>
       </div>
-      <div class="obs-card">
+      <div class="obs-section">
         <h3>Follow a Thread in the Pattern</h3>
         <div class="obs-field">
           <label for="cosmo-char">Character Thread</label>
@@ -314,7 +321,7 @@ export class ObservatoryUI {
             .join('')}
         </ul>
       </div>
-      <div class="obs-card">
+      <div class="obs-section">
         <h3>Guided Journeys</h3>
         <div class="obs-row">
           ${GUIDED_JOURNEYS.map(
@@ -338,7 +345,7 @@ export class ObservatoryUI {
     ];
 
     return `
-      <div class="obs-card">
+      <div class="obs-section">
         <h3>Breaking Geography Morph</h3>
         <p class="obs-muted">Scrub between reconstructed Age-2 continental continuity and post-Breaking Third Age geography.</p>
         <div class="obs-field">
@@ -354,7 +361,7 @@ export class ObservatoryUI {
             .join('')}
         </div>
       </div>
-      <div class="obs-card" data-testid="cartographic-revelation">
+      <div class="obs-section" data-testid="cartographic-revelation">
         <h3>Cartographic Revelation</h3>
         <div class="obs-field">
           <label for="rev-select">Select Landscape Mystery</label>
@@ -381,7 +388,7 @@ export class ObservatoryUI {
           <button class="obs-btn" data-rev-enter="${rev.targetSiteId}" data-rev-era="${rev.laterEraId}">Return to Later State</button>
         </div>
       </div>
-      <div class="obs-card">
+      <div class="obs-section">
         <h3>Locations in Active Era (${esc(this.stateManager.getActiveEra().name)})</h3>
         ${ATLAS_LOCATIONS.map((loc) => {
           const st = loc.states.find((s) => s.eraId === state.eraId) ?? loc.states[loc.states.length - 1];
@@ -411,7 +418,7 @@ export class ObservatoryUI {
       Object.values(this.collapseValues).reduce((a, b) => a + b, 0) / KNOWLEDGE_COLLAPSE_FACTORS.length;
 
     return `
-      <div class="obs-card">
+      <div class="obs-section">
         <div class="obs-field">
           <label for="pal-site">Palimpsest Location</label>
           <select id="pal-site" class="obs-select" data-change="palimpsest-site">
@@ -430,20 +437,20 @@ export class ObservatoryUI {
             .join('')}
         </div>
       </div>
-      <div class="obs-card">
+      <div class="obs-section">
         <h3>${esc(eraState.label)}</h3>
         ${badgeHtml(eraState.classification)}
         <p style="margin-top:6px">${esc(eraState.summary)}</p>
         <p class="obs-muted"><strong>World-State Delta:</strong> ${esc(eraState.visibleChange)}</p>
       </div>
-      <div class="obs-card">
+      <div class="obs-section">
         <h3>Knowledge-Collapse Systems Model (Illustrative)</h3>
         <p class="obs-muted">Preserved Civilizational Capability: <strong>${Math.round(collapseScore * 100)}%</strong></p>
         ${KNOWLEDGE_COLLAPSE_FACTORS.map(
           (f) => `
           <div class="obs-field">
-            <label>${esc(f.label)}: ${Math.round((this.collapseValues[f.id] ?? f.defaultIntegrity) * 100)}%</label>
-            <input type="range" min="0" max="1" step="0.05" value="${this.collapseValues[f.id] ?? f.defaultIntegrity}" data-collapse-id="${f.id}" />
+            <label for="collapse-${f.id}">${esc(f.label)}: ${Math.round((this.collapseValues[f.id] ?? f.defaultIntegrity) * 100)}%</label>
+            <input id="collapse-${f.id}" type="range" min="0" max="1" step="0.05" value="${this.collapseValues[f.id] ?? f.defaultIntegrity}" data-collapse-id="${f.id}" />
           </div>`
         ).join('')}
       </div>
@@ -452,7 +459,7 @@ export class ObservatoryUI {
 
   private renderOnePowerPanel(state: Readonly<ObservatoryState>): string {
     return `
-      <div class="obs-card">
+      <div class="obs-section">
         <h3>The Cleansing of Saidin</h3>
         <p>${
           state.saidinCleansed
@@ -463,7 +470,7 @@ export class ObservatoryUI {
           ${state.saidinCleansed ? 'Compare Pre-Cleansing (Tainted)' : 'Execute Cleansing Comparison'}
         </button>
       </div>
-      <div class="obs-card">
+      <div class="obs-section">
         <h3>Weave Laboratory</h3>
         <div class="obs-row" style="margin-bottom:8px">
           <button class="obs-btn ${this.weaveLabMode === 'canonical' ? 'active' : ''}" data-weave-mode="canonical">Canonical</button>
@@ -498,7 +505,7 @@ export class ObservatoryUI {
 
   private renderMetaphysicalPanel(state: Readonly<ObservatoryState>): string {
     return `
-      <div class="obs-card">
+      <div class="obs-section">
         <h3>Select Spatial System</h3>
         <div class="obs-row">
           <button class="obs-btn ${state.metaphysicalRealm === 'tel-aran-rhiod' ? 'active' : ''}" data-realm="tel-aran-rhiod">Tel’aran’rhiod</button>
@@ -508,20 +515,20 @@ export class ObservatoryUI {
       </div>
       ${
         state.metaphysicalRealm === 'tel-aran-rhiod'
-          ? `<div class="obs-card">
+          ? `<div class="obs-section">
               <h3>Tel’aran’rhiod — World of Dreams</h3>
               <p>Maintains separate state from waking geography. Permanent structures persist; unguarded details shift with thought.</p>
               <div class="obs-field">
-                <label>Thought / Perception Shift: ${Math.round(state.dreamPerceptionShift * 100)}%</label>
-                <input type="range" min="0" max="1" step="0.05" value="${state.dreamPerceptionShift}" data-input="dream-shift" />
+                <label for="dream-shift-slider">Thought / Perception Shift: ${Math.round(state.dreamPerceptionShift * 100)}%</label>
+                <input id="dream-shift-slider" type="range" min="0" max="1" step="0.05" value="${state.dreamPerceptionShift}" data-input="dream-shift" />
               </div>
             </div>`
           : state.metaphysicalRealm === 'the-ways'
-            ? `<div class="obs-card">
+            ? `<div class="obs-section">
                 <h3>The Ways & Ogier History</h3>
                 <p>Grown via the Talisman of Growing during the Breaking for Ogier who missed the stedding; later tainted by Machin Shin during the War of Power/Breaking aftermath.</p>
               </div>`
-            : `<div class="obs-card">
+            : `<div class="obs-section">
                 <h3>Portal Stones — Alternate Worlds</h3>
                 <p>Pre-Breaking monoliths inscribed with symbols linking parallel worlds ("Flicker" in The Great Hunt).</p>
               </div>`
@@ -532,7 +539,7 @@ export class ObservatoryUI {
   private renderArtifactPanel(state: Readonly<ObservatoryState>): string {
     const art = ARTIFACTS.find((a) => a.id === state.selectedArtifactId) ?? ARTIFACTS[0];
     return `
-      <div class="obs-card">
+      <div class="obs-section">
         <div class="obs-field">
           <label for="art-select">Select Artifact</label>
           <select id="art-select" class="obs-select" data-change="artifact">
@@ -551,7 +558,7 @@ export class ObservatoryUI {
         <p class="obs-muted"><strong>Material:</strong> ${esc(art.materialNotes)}</p>
         <p class="obs-muted"><strong>Lineage:</strong> ${esc(art.ownershipLineage.join(' → '))}</p>
       </div>
-      <div class="obs-card">
+      <div class="obs-section">
         <h4>3D Hotspots</h4>
         ${art.hotspots.map((h) => `<p><strong>${esc(h.label)}:</strong> ${esc(h.detail)}</p>`).join('')}
       </div>
@@ -561,7 +568,7 @@ export class ObservatoryUI {
   private renderSpeculativePanel(state: Readonly<ObservatoryState>): string {
     const spec = SPECULATIVE_SCENARIOS.find((s) => s.id === state.selectedSpeculativeId) ?? SPECULATIVE_SCENARIOS[0];
     return `
-      <div class="obs-card">
+      <div class="obs-section">
         ${badgeHtml(spec.classification)}
         <h3 style="margin-top:6px">${esc(spec.title)}</h3>
         <div class="obs-field">
@@ -587,7 +594,7 @@ export class ObservatoryUI {
     const diff = compareTurnings(tA, tB);
 
     return `
-      <div class="obs-card">
+      <div class="obs-section">
         ${badgeHtml('E')}
         <h3 style="margin-top:6px">Infinite Turnings Engine</h3>
         <div class="obs-field">
@@ -609,7 +616,7 @@ export class ObservatoryUI {
           )
           .join('')}
       </div>
-      <div class="obs-card">
+      <div class="obs-section">
         <h3>Compare Turnings</h3>
         <div class="obs-field">
           <label for="compare-seed">Comparison Turning Seed</label>
@@ -625,7 +632,7 @@ export class ObservatoryUI {
     const exp =
       ALTERNATE_EXPERIMENTS.find((e) => e.id === state.selectedAlternateId) ?? ALTERNATE_EXPERIMENTS[0];
     return `
-      <div class="obs-card">
+      <div class="obs-section">
         ${badgeHtml('E')}
         <h3 style="margin-top:6px">Alternate Pattern Laboratory</h3>
         <p class="obs-muted">Canonical history remains immutable. Experiments explore causal counterfactuals.</p>
@@ -653,7 +660,7 @@ export class ObservatoryUI {
     const book = NOVEL_BOOKS.find((b) => b.id === state.selectedBookId) ?? NOVEL_BOOKS[1];
 
     return `
-      <div class="obs-card">
+      <div class="obs-section">
         <h3>15-Book Narrative Reconstruction</h3>
         <div class="obs-field">
           <label for="book-select">Select Novel</label>
@@ -667,7 +674,7 @@ export class ObservatoryUI {
         <p class="obs-muted"><strong>Events:</strong> ${esc(book.significantEvents.join(' • '))}</p>
         <p class="obs-muted"><strong>Consequences:</strong> ${esc(book.institutionalConsequences)}</p>
       </div>
-      <div class="obs-card">
+      <div class="obs-section">
         <h3>Character Perspective Comparison</h3>
         <div class="obs-field">
           <label for="char-select">Character</label>
@@ -690,7 +697,7 @@ export class ObservatoryUI {
           )
           .join('')}
       </div>
-      <div class="obs-card">
+      <div class="obs-section">
         <h3>The Thirteen Forsaken</h3>
         ${THIRTEEN_FORSAKEN.map(
           (f) => `
@@ -706,7 +713,7 @@ export class ObservatoryUI {
     const era = this.stateManager.getActiveEra();
     const sources = getSourcesByIds(era.sourceIds);
     return `
-      <div class="obs-card" data-testid="evidence-layer">
+      <div class="obs-section" data-testid="evidence-layer">
         <h4>Source Evidence Register</h4>
         <p class="obs-muted">TV adaptations are treated as a separate continuity and excluded from novel canon.</p>
         ${sources
@@ -801,8 +808,8 @@ export class ObservatoryUI {
         <div class="obs-row" style="justify-content:space-between">
           <span class="obs-muted">Canonical: ${canon.length} • Speculative/Alternate: ${spec.length}</span>
           <div class="obs-row">
-            <button class="obs-btn" data-action="export-journal">Export JSON</button>
-            <button class="obs-btn obs-btn-danger" data-action="reset-journal">Reset</button>
+            <button class="obs-btn" data-action="export-journal">Export Journal JSON</button>
+            <button class="obs-btn obs-btn-danger" data-action="reset-journal">Reset Journal</button>
           </div>
         </div>
         ${
@@ -812,7 +819,7 @@ export class ObservatoryUI {
                 .getAll()
                 .map(
                   (r) => `
-              <div class="obs-card">
+              <div class="obs-section">
                 ${badgeHtml(r.classification)}
                 <strong style="margin-left:6px">${esc(r.title)}</strong>
                 <p class="obs-muted">${esc(r.summary)}</p>
@@ -825,7 +832,7 @@ export class ObservatoryUI {
       title = 'Twenty Signature Experiences';
       body = SIGNATURE_EXPERIENCES.map(
         (exp) => `
-        <div class="obs-card">
+        <div class="obs-section">
           <div class="obs-row" style="justify-content:space-between">
             <strong>${exp.number} — ${esc(exp.title)}</strong>
             <div class="obs-row">
@@ -840,7 +847,7 @@ export class ObservatoryUI {
       title = 'Observatory Settings, Accessibility & Diagnostics';
       const diag = this.director.getDiagnostics();
       body = `
-        <div class="obs-card">
+        <div class="obs-section">
           <h4>Rendering Quality</h4>
           <div class="obs-row">
             ${(['low', 'medium', 'high'] as QualityPreset[])
@@ -851,29 +858,29 @@ export class ObservatoryUI {
               .join('')}
           </div>
         </div>
-        <div class="obs-card">
+        <div class="obs-section">
           <h4>Accessibility & Migraine Mode</h4>
           <div class="obs-row">
             <button class="obs-btn ${state.migraineMode ? 'active' : ''}" data-action="toggle-migraine">Migraine Mode: ${state.migraineMode ? 'ON' : 'OFF'}</button>
             <button class="obs-btn ${state.reducedMotion ? 'active' : ''}" data-action="toggle-reduced">Reduced Motion: ${state.reducedMotion ? 'ON' : 'OFF'}</button>
           </div>
         </div>
-        <div class="obs-card">
-          <h4>Audio Controls</h4>
+        <div class="obs-section">
+          <h3>Audio Controls</h3>
           <div class="obs-field">
-            <label>Master Volume: ${Math.round(state.masterVolume * 100)}%</label>
-            <input type="range" min="0" max="1" step="0.05" value="${state.masterVolume}" data-input="master-vol" />
+            <label for="master-vol-slider">Master Volume: ${Math.round(state.masterVolume * 100)}%</label>
+            <input id="master-vol-slider" type="range" min="0" max="1" step="0.05" value="${state.masterVolume}" data-input="master-vol" />
           </div>
           <div class="obs-field">
-            <label>Music Motif Volume: ${Math.round(state.musicVolume * 100)}%</label>
-            <input type="range" min="0" max="1" step="0.05" value="${state.musicVolume}" data-input="music-vol" />
+            <label for="music-vol-slider">Music Motif Volume: ${Math.round(state.musicVolume * 100)}%</label>
+            <input id="music-vol-slider" type="range" min="0" max="1" step="0.05" value="${state.musicVolume}" data-input="music-vol" />
           </div>
           <div class="obs-field">
-            <label>Environmental Ambience: ${Math.round(state.ambienceVolume * 100)}%</label>
-            <input type="range" min="0" max="1" step="0.05" value="${state.ambienceVolume}" data-input="ambience-vol" />
+            <label for="ambience-vol-slider">Environmental Ambience: ${Math.round(state.ambienceVolume * 100)}%</label>
+            <input id="ambience-vol-slider" type="range" min="0" max="1" step="0.05" value="${state.ambienceVolume}" data-input="ambience-vol" />
           </div>
         </div>
-        <div class="obs-card" data-testid="diagnostics-readout">
+        <div class="obs-section" data-testid="diagnostics-readout">
           <h4>Runtime Diagnostics</h4>
           <p class="obs-muted">FPS: ${diag.fps} | Frame: ${diag.frameTimeMs} ms | Draw Calls: ${diag.drawCalls} | Triangles: ${diag.triangles} | Geometries: ${diag.geometries} | Listeners: ${this.stateManager.getListenerCount()}</p>
         </div>
@@ -883,8 +890,8 @@ export class ObservatoryUI {
     this.modalBackdropEl.innerHTML = `
       <div class="obs-modal">
         <div class="obs-drawer-header">
-          <span>${esc(title)}</span>
-          <button class="obs-btn" data-action="close-modal">Close</button>
+          <h2 class="obs-drawer-title">${esc(title)}</h2>
+          <button class="obs-btn" data-action="close-modal">Close Dialog</button>
         </div>
         <div class="obs-modal-body">${body}</div>
       </div>

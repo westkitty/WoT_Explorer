@@ -60,6 +60,15 @@ export class OnePowerScene implements ObservatoryScene {
     this.saidarMesh.position.x = 3.4;
     this.root.add(this.saidarMesh);
 
+    // Central True Source Resonance Ring
+    const sourceRing = new THREE.Mesh(
+      new THREE.TorusGeometry(6.2, 0.04, 8, 64),
+      new THREE.MeshBasicMaterial({ color: '#d4af37', transparent: true, opacity: 0.4 })
+    );
+    sourceRing.rotation.x = Math.PI / 2;
+    sourceRing.position.y = -3.5;
+    this.root.add(sourceRing);
+
     // Five Powers orbital nodes
     const powerSpecs = [
       { id: 'Fire', color: '#ff6b4a' },

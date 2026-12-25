@@ -21,6 +21,7 @@ export class LivingWorldSystem {
   private nodes: THREE.Vector3[] = [];
   private instancedBodies: THREE.InstancedMesh | null = null;
   private instancedHeads: THREE.InstancedMesh | null = null;
+  private instancedTrunks: THREE.InstancedMesh | null = null;
   private instancedTrees: THREE.InstancedMesh | null = null;
   private hoverCraft: THREE.InstancedMesh | null = null;
   private particles: THREE.Points | null = null;
@@ -89,29 +90,35 @@ export class LivingWorldSystem {
     }
 
     if (config.hasTrees) {
-      const treeCount = Math.floor(32 * qMult);
-      const treeGeo = new THREE.ConeGeometry(0.55, 1.8, 6);
-      treeGeo.translate(0, 0.9, 0);
+      const treeCount = Math.floor(34 * qMult);
+      const trunkGeo = new THREE.CylinderGeometry(0.08, 0.14, 0.75, 6);
+      trunkGeo.translate(0, 0.37, 0);
+      const trunkMat = new THREE.MeshStandardMaterial({ color: '#543f2d', roughness: 0.92 });
+      const canopyGeo = new THREE.DodecahedronGeometry(0.68, 1);
+      canopyGeo.translate(0, 1.25, 0);
       const treeMat = new THREE.MeshStandardMaterial({
-        color: config.mode === 'strained' ? '#4a4f3c' : '#3a6b48',
+        color: config.mode === 'strained' ? '#4f5740' : '#356846',
         roughness: 0.85,
       });
-      this.instancedTrees = new THREE.InstancedMesh(treeGeo, treeMat, treeCount);
+      this.instancedTrunks = new THREE.InstancedMesh(trunkGeo, trunkMat, treeCount);
+      this.instancedTrees = new THREE.InstancedMesh(canopyGeo, treeMat, treeCount);
       for (let i = 0; i < treeCount; i++) {
         const angle = rng() * Math.PI * 2;
-        const r = 6 + rng() * 14;
+        const r = 6.5 + rng() * 14.5;
         const x = Math.cos(angle) * r;
         const z = Math.sin(angle) * r;
-        const s = 0.75 + rng() * 0.9;
+        const s = 0.75 + rng() * 0.85;
         this.treeBases.push({ x, z, scale: s, phase: rng() * Math.PI * 2 });
         this.dummy.position.set(x, 0, z);
         this.dummy.scale.setScalar(s);
         this.dummy.rotation.set(0, rng() * Math.PI, 0);
         this.dummy.updateMatrix();
+        this.instancedTrunks.setMatrixAt(i, this.dummy.matrix);
         this.instancedTrees.setMatrixAt(i, this.dummy.matrix);
       }
+      this.instancedTrunks.instanceMatrix.needsUpdate = true;
       this.instancedTrees.instanceMatrix.needsUpdate = true;
-      this.group.add(this.instancedTrees);
+      this.group.add(this.instancedTrunks, this.instancedTrees);
     }
 
     if (config.hasHoverCraft) {
@@ -238,6 +245,7 @@ export class LivingWorldSystem {
     this.hoverData = [];
     this.instancedBodies = null;
     this.instancedHeads = null;
+    this.instancedTrunks = null;
     this.instancedTrees = null;
     this.hoverCraft = null;
     this.particles = null;

@@ -4,7 +4,13 @@ import { SPECULATIVE_SCENARIOS } from '../../data/speculative';
 import { ObservatoryState } from '../../state/WorldStateManager';
 import { ArchitecturalFamily } from '../../types/domain';
 import { LivingWorldSystem } from '../LivingWorldSystem';
-import { createProceduralStoneTexture, disposeObject3D, seededRandom } from '../utils/disposal';
+import {
+  createProceduralStoneTexture,
+  createSkyDome,
+  createTerrainGround,
+  disposeObject3D,
+  seededRandom,
+} from '../utils/disposal';
 import { ObservatoryScene, RaycastHit } from './ObservatoryScene';
 
 export class PalimpsestScene implements ObservatoryScene {
@@ -52,10 +58,11 @@ export class PalimpsestScene implements ObservatoryScene {
         SPECULATIVE_SCENARIOS.find((s) => s.id === state.selectedSpeculativeId) ??
         SPECULATIVE_SCENARIOS[0];
       scene.background = new THREE.Color(spec.skyTop);
-      scene.fog = new THREE.FogExp2(spec.skyHorizon, 0.014);
-      this.ambientLight.intensity = 0.75;
-      this.sunLight.intensity = 1.25;
-      this.buildArchitecture(spec.architecturalFamily, spec.accentColor);
+      scene.fog = new THREE.FogExp2(spec.skyHorizon, 0.013);
+      this.ambientLight.intensity = 0.78;
+      this.sunLight.intensity = 1.3;
+      this.envGroup.add(createSkyDome(spec.skyTop, spec.skyHorizon));
+      this.buildArchitecture(spec.architecturalFamily, spec.accentColor, spec.skyHorizon);
       this.livingWorld.build({
         seed: 707,
         density: spec.id === 'age-silence' ? 0.15 : 0.6,
@@ -77,7 +84,8 @@ export class PalimpsestScene implements ObservatoryScene {
     this.sunLight.color.set(eraState.sunColor);
     this.sunLight.intensity = eraState.sunIntensity;
 
-    this.buildArchitecture(eraState.architecturalFamily, eraState.sunColor);
+    this.envGroup.add(createSkyDome(eraState.skyTop, eraState.skyHorizon));
+    this.buildArchitecture(eraState.architecturalFamily, eraState.sunColor, eraState.fogColor);
     this.livingWorld.build({
       seed: site.id.length * 100 + state.palimpsestEraIndex,
       density: eraState.inhabitantDensity,
@@ -98,25 +106,19 @@ export class PalimpsestScene implements ObservatoryScene {
     });
   }
 
-  private buildArchitecture(family: ArchitecturalFamily, accentHex: string): void {
+  private buildArchitecture(family: ArchitecturalFamily, accentHex: string, _horizonHex?: string): void {
     const stoneTex = createProceduralStoneTexture('#b5aa98', '#8c8170');
-    const groundMat = new THREE.MeshStandardMaterial({
-      color:
-        family === 'breaking-wasteland' || family === 'shayol-ghul'
-          ? '#3b2c25'
-          : family === 'blight-ruins'
-            ? '#2d2429'
-            : family === 'rhuidean-plaza'
-              ? '#c7b089'
-              : family === 'two-rivers-village' || family === 'world-worth-saving'
-                ? '#4b6b45'
-                : '#687066',
-      roughness: 0.92,
-    });
-    const ground = new THREE.Mesh(new THREE.CylinderGeometry(24, 24, 0.8, 36), groundMat);
-    ground.position.y = -0.4;
-    ground.receiveShadow = true;
-    this.envGroup.add(ground);
+    const groundHex =
+      family === 'breaking-wasteland' || family === 'shayol-ghul'
+        ? '#3b2c25'
+        : family === 'blight-ruins'
+          ? '#2d2429'
+          : family === 'rhuidean-plaza'
+            ? '#c7b089'
+            : family === 'two-rivers-village' || family === 'world-worth-saving'
+              ? '#486b42'
+              : '#596357';
+    this.envGroup.add(createTerrainGround(30, groundHex, family.length * 31));
 
     const rng = seededRandom(family.length * 31);
 
@@ -138,16 +140,22 @@ export class PalimpsestScene implements ObservatoryScene {
         roughness: 0.28,
       });
 
-      // Collam Daan terraced plinth
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(7.8, 9.4, 1.2, 28), marbleMat);
+      // Collam Daan terraced plinth + inlaid golden resonance ring
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(7.8, 9.6, 1.2, 32), marbleMat);
       base.position.y = 0.6;
-      this.envGroup.add(base);
+      const goldInlay = new THREE.Mesh(
+        new THREE.TorusGeometry(6.8, 0.08, 8, 48),
+        new THREE.MeshStandardMaterial({ color: '#d4af37', metalness: 0.8, roughness: 0.25 })
+      );
+      goldInlay.rotation.x = Math.PI / 2;
+      goldInlay.position.y = 1.22;
+      this.envGroup.add(base, goldInlay);
 
-      // Sweeping silver and blue domes of the Collam Daan in V'saine
+      // Sweeping silver and blue domes of the Collam Daan in V'saine + luminous street pylons
       for (let i = 0; i < 6; i++) {
         const a = (i / 6) * Math.PI * 2;
-        const h = 4.6 + (i % 2) * 2.2;
-        const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.85, h, 14), marbleMat);
+        const h = 4.8 + (i % 2) * 2.2;
+        const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.88, h, 14), marbleMat);
         spire.position.set(Math.cos(a) * 5.2, h / 2 + 0.8, Math.sin(a) * 5.2);
         spire.castShadow = true;
         const dome = new THREE.Mesh(
@@ -155,15 +163,20 @@ export class PalimpsestScene implements ObservatoryScene {
           i % 2 === 0 ? silverDomeMat : blueDomeMat
         );
         dome.position.set(Math.cos(a) * 5.2, h + 0.75, Math.sin(a) * 5.2);
-        this.envGroup.add(spire, dome);
+        const pylon = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.08, 0.1, 2.2, 8),
+          new THREE.MeshStandardMaterial({ color: '#e6f2ff', emissive: '#7bc6ff', emissiveIntensity: 0.8 })
+        );
+        pylon.position.set(Math.cos(a + 0.5) * 10.5, 1.1, Math.sin(a + 0.5) * 10.5);
+        this.envGroup.add(spire, dome, pylon);
       }
 
       // The Sharom: 1,000-ft floating white metallic sphere (cracking in obsidian flame during the Bore)
       const sharomMat = new THREE.MeshStandardMaterial({
         color: family === 'the-bore' ? '#241821' : '#f7f6f0',
         emissive: family === 'the-bore' ? '#d4332a' : '#7ec8ff',
-        emissiveIntensity: family === 'the-bore' ? 1.2 : 0.3,
-        metalness: 0.55,
+        emissiveIntensity: family === 'the-bore' ? 1.25 : 0.3,
+        metalness: 0.58,
         roughness: 0.2,
       });
       const sharom = new THREE.Mesh(
@@ -171,8 +184,18 @@ export class PalimpsestScene implements ObservatoryScene {
         sharomMat
       );
       sharom.position.set(0, 9.6, 0);
-      this.animatedMeshes.push(sharom);
-      this.envGroup.add(sharom);
+      const haloRing = new THREE.Mesh(
+        new THREE.TorusGeometry(3.4, 0.06, 8, 48),
+        new THREE.MeshBasicMaterial({
+          color: family === 'the-bore' ? '#ff4a3d' : '#a8dcff',
+          transparent: true,
+          opacity: 0.65,
+        })
+      );
+      haloRing.rotation.x = Math.PI / 2.2;
+      haloRing.position.set(0, 9.6, 0);
+      this.animatedMeshes.push(sharom, haloRing);
+      this.envGroup.add(sharom, haloRing);
     } else if (family === 'manetheren-citadel' || family === 'malkier-towers' || family === 'tar-valon-tower') {
       const towerMat = new THREE.MeshStandardMaterial({
         color: family === 'tar-valon-tower' ? '#f4f1ea' : '#a89f91',
@@ -192,26 +215,33 @@ export class PalimpsestScene implements ObservatoryScene {
       }
 
       if (family === 'tar-valon-tower') {
+        // Golden Amyrlin pinnacle crown on White Tower
+        const crown = new THREE.Mesh(
+          new THREE.ConeGeometry(0.95, 2.2, 16),
+          new THREE.MeshStandardMaterial({ color: '#e6c15a', metalness: 0.75, roughness: 0.25 })
+        );
+        crown.position.set(0, 14.4, 0);
+        this.envGroup.add(crown);
         // Teardrop island + Alindrelle & Osendrelle Erinin river channels + 6 Ogier bridges + distant Dragonmount
         const river = new THREE.Mesh(
-          new THREE.RingGeometry(8.2, 16.5, 40),
-          new THREE.MeshStandardMaterial({ color: '#2b6182', roughness: 0.22, metalness: 0.3 })
+          new THREE.RingGeometry(8.2, 16.5, 48),
+          new THREE.MeshStandardMaterial({ color: '#245878', roughness: 0.18, metalness: 0.35 })
         );
         river.rotation.x = -Math.PI / 2;
-        river.position.y = 0.04;
+        river.position.y = 0.06;
         this.envGroup.add(river);
         for (let b = 0; b < 6; b++) {
           const ba = (b / 6) * Math.PI * 2;
-          const bridge = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.35, 0.7), towerMat);
-          bridge.position.set(Math.cos(ba) * 12.2, 0.28, Math.sin(ba) * 12.2);
+          const bridge = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.38, 0.75), towerMat);
+          bridge.position.set(Math.cos(ba) * 12.2, 0.34, Math.sin(ba) * 12.2);
           bridge.rotation.y = -ba;
           this.envGroup.add(bridge);
         }
         const dragonmount = new THREE.Mesh(
-          new THREE.ConeGeometry(5.5, 11, 8),
+          new THREE.ConeGeometry(5.5, 11.5, 9),
           new THREE.MeshStandardMaterial({ color: '#47454a', roughness: 0.92 })
         );
-        dragonmount.position.set(-16, 5.2, -14);
+        dragonmount.position.set(-17, 5.2, -15);
         this.envGroup.add(dragonmount);
       }
 
@@ -268,6 +298,7 @@ export class PalimpsestScene implements ObservatoryScene {
       }
       const wallMat = new THREE.MeshStandardMaterial({ color: '#d8cbb8', roughness: 0.85 });
       const thatchMat = new THREE.MeshStandardMaterial({ color: '#8a6f47', roughness: 0.95 });
+      const hearthMat = new THREE.MeshBasicMaterial({ color: '#ffcb70' });
       for (let i = 0; i < 6; i++) {
         const a = (i / 6) * Math.PI * 2;
         const r = 4.5 + (i % 2) * 2.5;
@@ -279,7 +310,10 @@ export class PalimpsestScene implements ObservatoryScene {
         const roof = new THREE.Mesh(new THREE.ConeGeometry(1.5, 1.0, 4), thatchMat);
         roof.position.set(x, 1.7, z);
         roof.rotation.y = -a + Math.PI / 4;
-        this.envGroup.add(walls, roof);
+        const win = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.36), hearthMat);
+        win.position.set(x - Math.cos(a) * 0.91, 0.65, z - Math.sin(a) * 0.91);
+        win.rotation.y = -a - Math.PI / 2;
+        this.envGroup.add(walls, roof, win);
       }
     } else if (family === 'rhuidean-plaza') {
       // Tall slender shimmering glass-walled towers + Glass Columns + Avendesora

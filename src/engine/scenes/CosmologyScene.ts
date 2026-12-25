@@ -38,9 +38,17 @@ export class CosmologyScene implements ObservatoryScene {
     });
 
     const outerRim = new THREE.Mesh(new THREE.TorusGeometry(8.5, 0.24, 16, 72), goldMat);
+    const astrolabeRing = new THREE.Mesh(
+      new THREE.TorusGeometry(9.2, 0.06, 8, 96),
+      new THREE.MeshStandardMaterial({ color: '#8f773d', metalness: 0.8, roughness: 0.35 })
+    );
     const innerRim = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.16, 12, 48), goldMat);
     const hub = new THREE.Mesh(new THREE.SphereGeometry(0.95, 24, 24), ivoryMat);
-    this.wheelGroup.add(outerRim, innerRim, hub);
+    const hubHalo = new THREE.Mesh(
+      new THREE.TorusGeometry(1.35, 0.04, 8, 48),
+      new THREE.MeshBasicMaterial({ color: '#f5d78e', transparent: true, opacity: 0.55 })
+    );
+    this.wheelGroup.add(outerRim, astrolabeRing, innerRim, hub, hubHalo);
 
     // 7 Spokes & 7 Age Nodes
     this.ageNodes = [];
