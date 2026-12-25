@@ -22,7 +22,6 @@ import {
   KnowledgeClass,
   ObservatoryViewMode,
   QualityPreset,
-  SCALE_LABELS,
 } from '../types/domain';
 
 function esc(str: string): string {
@@ -42,7 +41,9 @@ export class ObservatoryUI {
   private root: HTMLElement;
   private viewportEl: HTMLElement;
   private topbarEl: HTMLElement;
+  private inspectorTabEl: HTMLButtonElement;
   private drawerEl: HTMLElement;
+  private dockTabEl: HTMLButtonElement;
   private dockEl: HTMLElement;
   private journeyEl: HTMLElement;
   private modalBackdropEl: HTMLElement;
@@ -83,9 +84,22 @@ export class ObservatoryUI {
     this.topbarEl.className = 'obs-topbar';
     this.topbarEl.setAttribute('aria-label', 'Observatory Status and Controls');
 
+    this.inspectorTabEl = document.createElement('button');
+    this.inspectorTabEl.className = 'obs-inspector-tab';
+    this.inspectorTabEl.type = 'button';
+    this.inspectorTabEl.dataset.action = 'toggle-inspector';
+    this.inspectorTabEl.setAttribute('aria-label', 'Open Inspector Panel');
+    this.inspectorTabEl.textContent = 'Inspect ◂';
+
     this.drawerEl = document.createElement('aside');
     this.drawerEl.className = 'obs-drawer';
     this.drawerEl.setAttribute('aria-label', 'Contextual Inspector');
+
+    this.dockTabEl = document.createElement('button');
+    this.dockTabEl.className = 'obs-dock-tab';
+    this.dockTabEl.type = 'button';
+    this.dockTabEl.dataset.action = 'toggle-dock';
+    this.dockTabEl.setAttribute('aria-label', 'Open Worlds and Timeline');
 
     this.journeyEl = document.createElement('section');
     this.journeyEl.className = 'obs-journey-banner';
@@ -105,7 +119,16 @@ export class ObservatoryUI {
     this.liveAnnouncerEl.className = 'sr-only';
     this.liveAnnouncerEl.setAttribute('aria-live', 'polite');
 
-    this.root.append(this.topbarEl, this.drawerEl, this.journeyEl, this.dockEl, this.modalBackdropEl, this.liveAnnouncerEl);
+    this.root.append(
+      this.topbarEl,
+      this.inspectorTabEl,
+      this.drawerEl,
+      this.journeyEl,
+      this.dockTabEl,
+      this.dockEl,
+      this.modalBackdropEl,
+      this.liveAnnouncerEl
+    );
 
     this.unsubscribeState = this.stateManager.subscribe((s) => this.render(s));
     this.unsubscribeJournal = this.journal.subscribe(() => {
@@ -159,9 +182,16 @@ export class ObservatoryUI {
       else if (e.key === 'ArrowRight') this.director.orbitCamera(0.18, 0);
       else if (e.key === 'ArrowUp') this.director.orbitCamera(0, -0.1);
       else if (e.key === 'ArrowDown') this.director.orbitCamera(0, 0.1);
-      else if (e.key === 'Escape' && this.modalKind !== 'none') {
-        this.modalKind = 'none';
-        this.renderModal();
+      else if (e.key === 'Escape') {
+        if (this.modalKind !== 'none') {
+          this.modalKind = 'none';
+          this.renderModal();
+        } else {
+          const st = this.stateManager.getState();
+          if (st.menuOpen || st.inspectorOpen || st.dockOpen) {
+            this.stateManager.update({ menuOpen: false, inspectorOpen: false, dockOpen: false });
+          }
+        }
       }
     };
     window.addEventListener('keydown', this.onKeyDownBound);
@@ -183,39 +213,39 @@ export class ObservatoryUI {
           : 'Alternate Pattern';
 
     this.topbarEl.innerHTML = `
-      <div class="obs-brand">
-        <h1 class="obs-title">THE WHEEL OF TIME — ECHOES OF THE PATTERN</h1>
+      <div class="obs-corner-pill">
+        <h1 class="obs-title">ECHOES OF THE PATTERN</h1>
+        <span class="obs-meta-inline">${esc(age.canonicalLabel)} • ${esc(era.name)}</span>
         <span class="obs-pill" data-testid="context-pill">${esc(contextLabel)}</span>
         ${badgeHtml(cls)}
       </div>
-      <div class="obs-meta">
-        <span>Turning: <strong>${state.worldContext === 'canonical' ? 'Primary' : esc(state.turningSeed)}</strong></span>
-        <span>•</span>
-        <span>${esc(age.canonicalLabel)}</span>
-        <span>•</span>
-        <span>${esc(era.name)} (${esc(era.chronologyLabel)})</span>
-        <span>•</span>
-        <span>Scale ${state.scale}: ${esc(SCALE_LABELS[state.scale])}</span>
-      </div>
-      <div class="obs-actions">
-        ${this.stateManager.canGoBack() ? '<button class="obs-btn" data-action="back" title="Return to previous viewpoint">← Back</button>' : ''}
-        <button class="obs-btn ${state.evidenceLayerOpen ? 'active' : ''}" data-action="toggle-evidence">Evidence</button>
-        <button class="obs-btn" data-action="open-experiences">20 Discoveries</button>
-        <button class="obs-btn" data-action="open-journal">Journal (${this.journal.getAll().length})</button>
-        <button class="obs-btn ${state.migraineMode ? 'active' : ''}" data-action="toggle-migraine">Migraine Mode</button>
-        <button class="obs-btn ${state.audioEnabled ? 'active' : ''}" data-action="toggle-audio">${state.audioEnabled ? 'Audio On' : 'Audio Off'}</button>
-        <button class="obs-btn" data-action="open-settings">Settings</button>
-        <button class="obs-btn" data-action="toggle-inspector">${state.inspectorOpen ? 'Hide Panel' : 'Show Panel'}</button>
+      <div class="obs-menu-wrap">
+        <div class="obs-corner-pill">
+          ${this.stateManager.canGoBack() ? '<button class="obs-btn" data-action="back" title="Return to previous viewpoint" aria-label="Go Back">←</button>' : ''}
+          <button class="obs-btn ${state.menuOpen ? 'active' : ''}" data-action="toggle-menu" aria-expanded="${state.menuOpen}">Menu ▾</button>
+        </div>
+        <div class="obs-menu-popover ${state.menuOpen ? '' : 'hidden'}">
+          <button class="obs-btn ${state.evidenceLayerOpen ? 'active' : ''}" data-action="toggle-evidence">Source Evidence</button>
+          <button class="obs-btn" data-action="open-experiences">20 Discoveries</button>
+          <button class="obs-btn" data-action="open-journal">Discovery Journal (${this.journal.getAll().length})</button>
+          <button class="obs-btn ${state.migraineMode ? 'active' : ''}" data-action="toggle-migraine">Migraine Mode: ${state.migraineMode ? 'On' : 'Off'}</button>
+          <button class="obs-btn ${state.audioEnabled ? 'active' : ''}" data-action="toggle-audio">Audio: ${state.audioEnabled ? 'On' : 'Off'}</button>
+          <button class="obs-btn" data-action="open-settings">Settings &amp; Diagnostics</button>
+        </div>
       </div>
     `;
 
     this.liveAnnouncerEl.textContent = `${this.getDrawerTitle(state)} — ${age.canonicalLabel}, ${era.name}`;
 
+    this.inspectorTabEl.classList.toggle('hidden', state.inspectorOpen);
     this.drawerEl.classList.toggle('collapsed', !state.inspectorOpen);
     this.drawerEl.innerHTML = `
       <div class="obs-drawer-header">
         <h2 class="obs-drawer-title">${esc(this.getDrawerTitle(state))}</h2>
-        <span class="obs-muted">Scale ${state.scale}</span>
+        <div class="obs-row">
+          <span class="obs-muted">Scale ${state.scale}</span>
+          <button class="obs-btn" data-action="toggle-inspector" aria-label="Close Inspector Panel">✕</button>
+        </div>
       </div>
       <div class="obs-drawer-body">
         ${this.renderDrawerBody(state)}
@@ -769,6 +799,10 @@ export class ObservatoryUI {
       { id: 'alternate', label: 'Alternate Pattern', scale: 3 },
     ];
 
+    this.dockTabEl.classList.toggle('hidden', state.dockOpen);
+    this.dockTabEl.innerHTML = `<span><strong>Worlds &amp; Timeline ▴</strong></span><span class="obs-muted">${esc(this.getDrawerTitle(state))}</span>`;
+
+    this.dockEl.classList.toggle('collapsed', !state.dockOpen);
     this.dockEl.innerHTML = `
       <div class="obs-mode-tabs">
         ${modes
@@ -777,6 +811,7 @@ export class ObservatoryUI {
               `<button class="obs-btn ${state.viewMode === m.id ? 'active' : ''}" data-mode="${m.id}">${esc(m.label)}</button>`
           )
           .join('')}
+        <button class="obs-btn" data-action="toggle-dock" style="margin-left:auto" aria-label="Hide Worlds and Timeline">▾ Hide</button>
       </div>
       <div class="obs-era-bar">
         <span class="obs-muted" style="font-size:11px">Timeline:</span>
@@ -905,11 +940,20 @@ export class ObservatoryUI {
         const act = el.dataset.action;
         const st = this.stateManager.getState();
         if (act === 'back') this.stateManager.goBack();
-        else if (act === 'toggle-evidence') this.stateManager.update({ evidenceLayerOpen: !st.evidenceLayerOpen });
+        else if (act === 'toggle-menu') this.stateManager.update({ menuOpen: !st.menuOpen });
+        else if (act === 'toggle-evidence') this.stateManager.update({ evidenceLayerOpen: !st.evidenceLayerOpen, inspectorOpen: true, menuOpen: false });
         else if (act === 'toggle-migraine') this.stateManager.update({ migraineMode: !st.migraineMode });
         else if (act === 'toggle-reduced') this.stateManager.update({ reducedMotion: !st.reducedMotion });
         else if (act === 'toggle-audio') this.stateManager.update({ audioEnabled: !st.audioEnabled });
-        else if (act === 'toggle-inspector') this.stateManager.update({ inspectorOpen: !st.inspectorOpen });
+        else if (act === 'toggle-inspector') {
+          const nextOpen = !st.inspectorOpen;
+          const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768;
+          this.stateManager.update({ inspectorOpen: nextOpen, ...(nextOpen && isMobile ? { dockOpen: false } : {}) });
+        } else if (act === 'toggle-dock') {
+          const nextOpen = !st.dockOpen;
+          const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768;
+          this.stateManager.update({ dockOpen: nextOpen, ...(nextOpen && isMobile ? { inspectorOpen: false } : {}) });
+        }
         else if (act === 'toggle-cleansing') {
           this.stateManager.update({ saidinCleansed: !st.saidinCleansed });
           this.journal.markExperience('14', 'The Power Made Clean', 'A');
@@ -919,12 +963,15 @@ export class ObservatoryUI {
           this.stateManager.update({ turningSeed: seed });
           this.journal.markExperience('19', 'Another Turning', 'E');
         } else if (act === 'open-journal') {
+          this.stateManager.update({ menuOpen: false });
           this.modalKind = 'journal';
           this.renderModal();
         } else if (act === 'open-experiences') {
+          this.stateManager.update({ menuOpen: false });
           this.modalKind = 'experiences';
           this.renderModal();
         } else if (act === 'open-settings') {
+          this.stateManager.update({ menuOpen: false });
           this.modalKind = 'settings';
           this.renderModal();
         } else if (act === 'exit-journey') {

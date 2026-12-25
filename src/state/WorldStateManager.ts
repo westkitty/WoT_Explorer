@@ -37,6 +37,8 @@ export interface ObservatoryState {
   readonly journeyPlaying: boolean;
   readonly evidenceLayerOpen: boolean;
   readonly inspectorOpen: boolean;
+  readonly dockOpen: boolean;
+  readonly menuOpen: boolean;
   readonly atlasLayers: {
     readonly rivers: boolean;
     readonly mountains: boolean;
@@ -93,7 +95,9 @@ export class WorldStateManager {
       activeJourneyStep: 0,
       journeyPlaying: false,
       evidenceLayerOpen: false,
-      inspectorOpen: true,
+      inspectorOpen: false,
+      dockOpen: false,
+      menuOpen: false,
       atlasLayers: {
         rivers: true,
         mountains: true,
